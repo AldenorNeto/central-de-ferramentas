@@ -12,5 +12,6 @@ const FERRAMENTAS = [
   { id: 'ajuste-de-prompt', nome: 'Ajuste de prompt' },
   { id: 'resumo-em-anotacao', nome: 'Vídeo para caderno' },
   { id: 'empilhar-fotos', nome: 'Empilhar fotos' },
-  { id: 'lista-de-tarefas', nome: 'Tarefas', url: 'https://aldenorneto.github.io/lista-de-tarefas/' },
+  // soDesktop: não aparece no menu do celular (lá o app de tarefas é instalado à parte)
+  { id: 'lista-de-tarefas', nome: 'Tarefas', url: 'https://aldenorneto.github.io/lista-de-tarefas/', soDesktop: true },
 ];

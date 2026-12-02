@@ -6,6 +6,12 @@
 <meta name="color-scheme" content="dark">
 <title>Central de ferramentas</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23131516'/%3E%3Cpath d='M7 7h7v7H7zM18 7h7v7h-7zM7 18h7v7H7z' fill='none' stroke='%23d4a24c' stroke-width='2'/%3E%3Cpath d='M18 18h7v7h-7z' fill='%23d4a24c'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#131516">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Central">
 <link rel="stylesheet" href="tema.css">
 <style>
   html, body { height: 100%; overflow: hidden; }
@@ -36,7 +42,14 @@
   .rodape a { color: var(--muted); text-decoration: none; }
   .rodape a:hover { color: var(--text); }
 
-  #quadros { height: 100%; min-height: 0; min-width: 0; }
+  .conteudo { display: flex; flex-direction: column; min-width: 0; min-height: 0; height: 100%; }
+  #quadros { flex: 1; min-height: 0; min-width: 0; }
+  #instalar { display: none; align-items: center; gap: 10px; padding: 10px 14px; background: var(--raised); border-bottom: 1px solid var(--line); font-size: 14px; }
+  #instalar.ativo { display: flex; }
+  #instalar p { margin: 0; flex: 1; color: var(--text); }
+  #instalar button { flex: none; }
+  #instalar [hidden] { display: none; }
+  #instalar .fechar { background: transparent; border: 0; color: var(--muted); padding: 6px; }
   iframe { width: 100%; height: 100%; border: 0; background: var(--bg); display: block; }
   iframe[hidden] { display: none; }
 
@@ -44,6 +57,7 @@
     .casca { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
     nav { flex-direction: row; border-right: 0; border-bottom: 1px solid var(--line); }
     .rodape { display: none; }
+    .lista li.so-desktop { display: none; }
     .marca { order: 2; padding: 0 10px; border-left: 1px solid var(--line); }
     .marca span { display: none; }
     .lista { display: flex; overflow-x: auto; overflow-y: hidden; padding: 0; scrollbar-width: none; }
@@ -61,7 +75,14 @@
     <ul class="lista" id="lista"></ul>
     <div class="rodape"><a href="https://github.com/AldenorNeto/central-de-ferramentas" target="_blank" rel="noopener">Código</a></div>
   </nav>
-  <div id="quadros"></div>
+  <div class="conteudo">
+    <div id="instalar" role="region" aria-label="Instalar o app">
+      <p id="textoInstalar"></p>
+      <button type="button" id="btnInstalar" class="primary" hidden>Instalar</button>
+      <button type="button" class="fechar" id="fecharInstalar" aria-label="Dispensar">✕</button>
+    </div>
+    <div id="quadros"></div>
+  </div>
 </div>
 
 <dialog id="dlgConfig">
@@ -87,8 +108,13 @@
   const guardar = { ler() { try { return localStorage.getItem('cf:ultima'); } catch (e) { return null; } },
                     gravar(v) { try { localStorage.setItem('cf:ultima', v); } catch (e) {} } };
 
+  // "celular" = a mesma largura em que o menu vira barra no topo; lá some o que é só de computador
+  const CELULAR = window.matchMedia('(max-width: 720px)');
+  const visiveis = () => FERRAMENTAS.filter(f => !(f.soDesktop && CELULAR.matches));
+
   FERRAMENTAS.forEach(f => {
     const li = document.createElement('li'), a = document.createElement('a');
+    if (f.soDesktop) li.className = 'so-desktop';
     a.href = '#' + f.id; a.dataset.id = f.id;
     a.innerHTML = icone(f.id) + '<span></span>';
     a.querySelector('span').textContent = f.nome;
@@ -115,7 +141,8 @@
     // links antigos e das ferramentas ("#chave-openai") abrem a janela em vez de trocar de ferramenta
     const config = pedida === 'chave-openai' || pedida === 'config';
     if (config) pedida = atual || guardar.ler() || '';
-    const alvo = FERRAMENTAS.find(f => f.id === pedida) || FERRAMENTAS.find(f => f.id === guardar.ler()) || FERRAMENTAS[0];
+    const lista_ = visiveis();
+    const alvo = lista_.find(f => f.id === pedida) || lista_.find(f => f.id === guardar.ler()) || lista_[0];
     lista.querySelectorAll('a').forEach(a => {
       if (a.dataset.id === alvo.id) { a.setAttribute('aria-current', 'page'); a.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
       else a.removeAttribute('aria-current');
@@ -136,7 +163,37 @@
     if (config) abrirConfig();
   }
   window.addEventListener('hashchange', abrir);
+  CELULAR.addEventListener('change', () => { abrir(); avisoInstalar(); });
   abrir();
+
+  // ---------- instalar como app (celular) ----------
+  const barra = document.getElementById('instalar'), textoInstalar = document.getElementById('textoInstalar'), btnInstalar = document.getElementById('btnInstalar');
+  const jaInstalado = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const dispensa = { ler() { try { return +localStorage.getItem('cf:instalar:dispensado') || 0; } catch (e) { return 0; } },
+                     gravar() { try { localStorage.setItem('cf:instalar:dispensado', String(Date.now())); } catch (e) {} } };
+  const SETE_DIAS = 7 * 24 * 3600 * 1000;
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  let pedidoInstalar = null;
+  function avisoInstalar() {
+    const mostrar = (CELULAR.matches || window.matchMedia('(pointer: coarse)').matches) && !jaInstalado() && Date.now() - dispensa.ler() > SETE_DIAS;
+    barra.classList.toggle('ativo', mostrar);
+    if (!mostrar) return;
+    if (pedidoInstalar) { textoInstalar.textContent = 'Instale a Central como app no celular.'; btnInstalar.hidden = false; }
+    else if (ios) { textoInstalar.textContent = 'Para instalar: toque em Compartilhar e em Adicionar à Tela de Início.'; btnInstalar.hidden = true; }
+    else { textoInstalar.textContent = 'Para instalar: abra o menu do navegador e escolha Instalar app.'; btnInstalar.hidden = true; }
+  }
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); pedidoInstalar = e; avisoInstalar(); });
+  window.addEventListener('appinstalled', () => { pedidoInstalar = null; avisoInstalar(); });
+  btnInstalar.onclick = async () => {
+    if (!pedidoInstalar) return;
+    pedidoInstalar.prompt();
+    try { await pedidoInstalar.userChoice; } catch (e) {}
+    pedidoInstalar = null; avisoInstalar();
+  };
+  document.getElementById('fecharInstalar').onclick = () => { dispensa.gravar(); avisoInstalar(); };
+  avisoInstalar();
+
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>
 </html>
