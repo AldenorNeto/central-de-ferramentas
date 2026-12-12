@@ -110,12 +110,13 @@
 
   // "celular" = a mesma largura em que o menu vira barra no topo; lá some o que é só de computador
   const CELULAR = window.matchMedia('(max-width: 720px)');
-  const visiveis = () => FERRAMENTAS.filter(f => !(f.soDesktop && CELULAR.matches));
+  const visiveis = () => FERRAMENTAS.filter(f => !f.externa && !(f.soDesktop && CELULAR.matches));
 
   FERRAMENTAS.forEach(f => {
     const li = document.createElement('li'), a = document.createElement('a');
     if (f.soDesktop) li.className = 'so-desktop';
-    a.href = '#' + f.id; a.dataset.id = f.id;
+    a.href = f.externa ? f.url : '#' + f.id; a.dataset.id = f.id;
+    if (f.externa) { a.target = '_blank'; a.rel = 'noopener'; }
     a.innerHTML = icone(f.id) + '<span></span>';
     a.querySelector('span').textContent = f.nome;
     li.append(a); lista.append(li);
