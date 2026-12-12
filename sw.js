@@ -1,7 +1,7 @@
 // Service worker da Central: deixa o app instalável e abrir sem rede.
 // Rede primeiro: com internet você sempre recebe a versão publicada, e a cópia guardada só
 // entra quando a rede falha. Só mexe em GET da mesma origem; o resto vai direto para a rede.
-const CACHE = "central-v2";
+const CACHE = "central-v3";
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(["./", "manifest.webmanifest", "icons/icon-192.png"])).then(() => self.skipWaiting()));

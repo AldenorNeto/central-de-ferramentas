@@ -14,6 +14,7 @@ const FERRAMENTAS = [
   { id: 'empilhar-fotos', nome: 'Empilhar fotos' },
   // soDesktop: não aparece no menu do celular (lá o app de tarefas é instalado à parte)
   { id: 'lista-de-tarefas', nome: 'Tarefas', url: 'https://aldenorneto.github.io/lista-de-tarefas/', soDesktop: true },
+  { id: 'leitor-obras', nome: 'Leitor de obras', url: 'https://aldenorneto-dss.github.io/surviving-the-game-as-a-barbarian-reader/index.html' },
   // externa: abre em outra aba do navegador (fica atrás de login, que não roda dentro de quadro)
   { id: 'painel', nome: 'Painel', url: 'https://painel-m3.a4f278069.workers.dev/', externa: true },
 ];
