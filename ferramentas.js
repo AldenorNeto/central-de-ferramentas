@@ -1,6 +1,7 @@
 // Lista única de ferramentas, usada pelo menu lateral (index.html).
 // Para adicionar uma: crie tools/<id>/index.html, a linha aqui e o ícone em icones.js.
 // Apps que moram em outro endereço levam `url` (abrem no mesmo quadro).
+// Com `redireciona`, o menu sai da central e vai para o endereço, na mesma aba.
 const FERRAMENTAS = [
   { id: 'mixer-de-sons', nome: 'Mixer de sons' },
   { id: 'diferenca-horarios', nome: 'Diferença entre horários' },
@@ -15,7 +16,7 @@ const FERRAMENTAS = [
   // soDesktop: não aparece no menu do celular (lá o app de tarefas é instalado à parte)
   { id: 'lista-de-tarefas', nome: 'Tarefas', url: 'https://aldenorneto.github.io/lista-de-tarefas/', soDesktop: true },
   { id: 'leitor-obras', nome: 'Leitor de obras', url: 'https://aldenorneto-dss.github.io/surviving-the-game-as-a-barbarian-reader/index.html' },
-  { id: 'mapa-de-estudos', nome: 'Mapa de estudos', url: 'https://aldenorneto.github.io/mapa-de-estudos/' },
+  { id: 'mapa-de-estudos', nome: 'Mapa de estudos', url: 'https://aldenorneto.github.io/mapa-de-estudos/', redireciona: true },
   // externa: abre em outra aba do navegador (fica atrás de login, que não roda dentro de quadro)
   { id: 'painel', nome: 'Painel', url: 'https://painel-m3.a4f278069.workers.dev/', externa: true },
 ];
