@@ -14,6 +14,7 @@ Publicado em: https://aldenorneto.github.io/central-de-ferramentas/
 | `container-redimensionavel` | Texto num container que se redimensiona, com fonte ajustável |
 | `json-minify` | Cola o JSON formatado e devolve em uma linha só, com botão de copiar |
 | `contador-de-texto` | Caracteres, palavras, linhas, parágrafos e tempo de leitura |
+| `memorias` | Grafo e lista das memórias do Claude. Pede login |
 
 ## Adicionar uma ferramenta
 
@@ -27,6 +28,14 @@ Publicado em: https://aldenorneto.github.io/central-de-ferramentas/
 Nada de chave no código nem no repositório (ele é público). Ferramentas que precisarem de uma chave devem pedi-la ao usuário e guardá-la só no `localStorage` do navegador, nunca enviando para outro lugar além do serviço da própria chave.
 
 Atenção: todas as ferramentas compartilham a mesma origem (`aldenorneto.github.io`), então o `localStorage` é compartilhado entre elas. Uma chave salva por uma ferramenta pode ser lida por qualquer outra página desta central. Por isso: use um prefixo por ferramenta (`cf:<id>:chave`), não carregue scripts de terceiros nessas páginas e revise toda ferramenta nova antes de publicar.
+
+## Login e Memórias
+
+O login (`conta/`) usa o mesmo projeto do Supabase do app de tarefas. Só a aba Memórias precisa dele; o resto funciona sem conta e sem internet.
+
+- Os dados nunca entram neste repositório. Ficam na tabela `memorias`, e o que os protege é a RLS (cada conta lê só a sua linha), não a tela. A migração está no repositório `lista-de-tarefas`, em `supabase/migrations/`.
+- A biblioteca do Supabase é a exceção à regra de não carregar script de terceiros. Por isso ela é uma cópia fixa em `conta/`, e não vem de um CDN que poderia mudar, e só `conta/` e `tools/memorias/` a carregam. Essas duas páginas têm uma política (CSP) que só deixa falar com o Supabase.
+- Isso não separa o `localStorage`: qualquer página de `aldenorneto.github.io`, inclusive os outros apps, consegue ler a sessão e a chave da OpenAI. Um script malicioso em um deles alcança os dois.
 
 ## Áudios do mixer
 

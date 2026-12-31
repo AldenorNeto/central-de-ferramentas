@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- a página só fala com o Supabase; quem protege os dados é a regra de lá (RLS), não esta tela -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src https://pnojsmnslhzmiizghfdh.supabase.co; form-action 'none'; base-uri 'none'">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Memórias · Central de ferramentas</title>
+<link rel="stylesheet" href="../../tema.css">
+<style>
+  :root { --fundo: var(--bg); --painel: var(--surface); --linha: var(--line); --texto: var(--text); --fraco: var(--muted); --acao: var(--accent); --aresta: 160, 160, 165; --ruim: var(--bad); }
+  html, body { height: 100%; overflow: hidden; }
+  [hidden] { display: none !important; }
+  button { min-height: 44px; padding: 0 14px; border: 1px solid var(--linha); border-radius: 10px; background: var(--painel); cursor: pointer; }
+  button[aria-pressed="true"] { background: var(--acao); border-color: var(--acao); color: var(--painel); }
+  input { width: 100%; min-height: 44px; padding: 0 12px; font-size: 16px; border: 1px solid var(--linha); border-radius: 10px; background: var(--fundo); }
+  #erro { position: fixed; z-index: 9; left: 12px; right: 12px; top: calc(12px + env(safe-area-inset-top)); padding: 12px; border-radius: 10px; background: #a32020; color: #fff; }
+
+  #porta { height: 100%; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px; text-align: center; }
+  #porta p { margin: 0; max-width: 40ch; }
+
+  #app { height: 100%; display: flex; flex-direction: column; padding-top: env(safe-area-inset-top); }
+  #topo { padding: 10px 12px; display: grid; gap: 8px; border-bottom: 1px solid var(--linha); background: var(--painel); }
+  #tipos { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+  #tipos button { flex: none; min-height: 36px; display: flex; align-items: center; gap: 7px; font-size: 13px; }
+  #tipos button[aria-pressed="false"] { opacity: .45; }
+  #tipos button[aria-pressed="true"] { background: var(--fundo); color: inherit; border-color: var(--linha); }
+  .bola { width: 11px; height: 11px; border-radius: 50%; flex: none; }
+  #meio { flex: 1; min-height: 0; position: relative; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+  #lista, #ajustes { position: absolute; inset: 0; overflow: auto; padding: 8px 12px 24px; }
+  .item { display: block; width: 100%; text-align: left; padding: 10px 12px; margin-bottom: 8px; min-height: 0; overflow-wrap: anywhere; }
+  .item b { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+  .item span { color: var(--fraco); font-size: 13px; }
+  #abas { display: flex; border-top: 1px solid var(--linha); background: var(--painel); padding-bottom: env(safe-area-inset-bottom); }
+  #abas button { flex: 1; border: 0; border-radius: 0; min-height: 54px; padding: 5px 0; background: none; color: var(--fraco); font-size: 12px; display: grid; justify-items: center; align-content: center; gap: 2px; }
+  #abas button[aria-pressed="true"] { color: var(--acao); background: none; }
+  svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  #folha { position: absolute; left: 0; right: 0; bottom: 0; max-height: 62%; overflow: auto; padding: 14px 16px calc(20px + env(safe-area-inset-bottom)); background: var(--painel); border-top: 1px solid var(--linha); border-radius: 16px 16px 0 0; box-shadow: 0 -6px 24px rgba(0, 0, 0, .25); overflow-wrap: anywhere; }
+  #folha header { display: flex; gap: 10px; align-items: flex-start; }
+  #folha h2 { flex: 1; margin: 0; font-size: 17px; }
+  #folha h3 { margin: 16px 0 4px; font-size: 13px; color: var(--fraco); }
+  #folha pre { white-space: pre-wrap; font: inherit; }
+  .liga { display: block; width: 100%; border: 0; padding: 8px 0; min-height: 40px; text-align: left; color: var(--acao); background: none; }
+  .fraco { color: var(--fraco); }
+  #ajustes p { max-width: 60ch; }
+  @media (min-width: 800px) { #folha { left: auto; top: 0; width: 360px; max-height: none; border-radius: 0; border-left: 1px solid var(--linha); border-top: 0; box-shadow: none; } #lista { padding-right: 380px; } }
+</style>
+</head>
+<body>
+<div id="erro" role="alert" hidden></div>
+
+<div id="porta">
+  <p id="msgPorta" role="status">Carregando…</p>
+  <button type="button" id="irEntrar" class="primary" hidden>Entrar</button>
+</div>
+
+<div id="app" hidden>
+  <div id="topo"><input id="busca" type="search" placeholder="Buscar" aria-label="Buscar" autocomplete="off"><div id="tipos"></div></div>
+  <div id="meio">
+    <canvas id="tela"></canvas>
+    <div id="lista" hidden></div>
+    <div id="ajustes" hidden>
+      <p id="resumo"></p>
+      <p><button id="problemas" type="button" aria-pressed="false">Destacar sem ligação e links quebrados</button></p>
+    </div>
+    <div id="folha" hidden></div>
+  </div>
+  <div id="abas">
+    <button type="button" data-aba="grafo"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="5" cy="5" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="6" cy="19" r="2"/><path d="M6.5 6.5 9.8 9.8M17.4 7.2 14.4 10M7.4 17.5l2.5-3.2"/></svg>Grafo</button>
+    <button type="button" data-aba="lista"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>Lista</button>
+    <button type="button" data-aba="ajustes"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Ajustes</button>
+  </div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const mostrarErro = (e) => { $("erro").textContent = "Erro: " + (e && e.message || e); $("erro").hidden = false; };
+addEventListener("error", (e) => mostrarErro(e.error || e.message));
+addEventListener("unhandledrejection", (e) => mostrarErro(e.reason));
+$("erro").onclick = () => { $("erro").hidden = true; };
+
+</script>
+<script src="../../conta/supabase-js-2.45.4.js"></script>
+<script src="../../conta/supabase.js"></script>
+<script>
+// ---------- porta ----------
+// Só abre dentro da Central. Isso organiza o uso; a proteção é a RLS, que vale em qualquer endereço.
+const naCentral = (() => { try { return parent !== window && parent.location.origin === location.origin; } catch { return false; } })();
+let dono = null, publicado = null, pedido = 0;
+function porta(texto, pedirLogin) { $("app").hidden = true; $("porta").hidden = false; $("msgPorta").textContent = texto; $("irEntrar").hidden = !pedirLogin; }
+$("irEntrar").onclick = () => parent.postMessage({ tipo: "cf:entrar" }, location.origin);
+
+// Nada fica guardado no aparelho: as outras páginas deste endereço poderiam ler.
+function esvaziar() {
+  pedido++; publicado = null; nos = []; ligs = []; porId = new Map(); achados = sel = null;
+  for (const id of ["lista", "folha", "tipos"]) $(id).replaceChildren();
+  $("folha").hidden = true; $("resumo").textContent = ""; $("busca").value = "";
+  cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cv.width, cv.height);
+}
+async function carregar() {
+  const meu = ++pedido, { data, error } = await sb.from("memorias").select("dados, publicado_em").maybeSingle();
+  if (meu !== pedido) return; // saiu ou trocou de conta enquanto a resposta vinha
+  if (error) { if (publicado) mostrarErro("não consegui atualizar: " + error.message); else porta("Não consegui carregar: " + error.message); return; }
+  if (!data) { esvaziar(); return porta("Nenhuma memória publicada nesta conta."); }
+  if (data.publicado_em === publicado) return;
+  publicado = data.publicado_em; $("porta").hidden = true; $("app").hidden = false; iniciar(data.dados, publicado);
+}
+function sessaoMudou(sessao) {
+  const quem = sessao ? sessao.user.id : null;
+  if (!quem) { dono = null; esvaziar(); return porta("Entre na sua conta para ver as memórias.", true); }
+  if (quem === dono) return;
+  dono = quem; esvaziar(); porta("Carregando…"); carregar();
+}
+
+// ---------- dados ----------
+const CORES = { hub: "#4f8ef7", feedback: "#e87fa6", reference: "#5fb354", project: "#e0ac1f", user: "#e8845a", other: "#9a9aa3", ghost: "#9a9aa3" };
+const NOMES = { hub: "Índice", feedback: "Preferência", reference: "Referência", project: "Projeto", user: "Sobre mim", other: "Outros", ghost: "Link quebrado" };
+let nos = [], ligs = [], porId = new Map(), escondidos = new Set(), achados = null, sel = null, problemas = false, aba = "grafo", energia = 0;
+const tipo = (n) => n.ghost ? "ghost" : (CORES[n.type] ? n.type : "other");
+const visivel = (n) => !escondidos.has(tipo(n));
+
+function iniciar(d, quando) {
+  nos = d.nodes.map((n, i) => { const a = i * 2.399963, r = 25 * Math.sqrt(i + 1); return { ...n, x: Math.cos(a) * r, y: Math.sin(a) * r, vx: 0, vy: 0, sai: [], entra: [], g: 0 }; });
+  porId = new Map(nos.map((n) => [n.id, n])); ligs = []; sel = null; $("folha").hidden = true;
+  for (const [de, para] of d.links) { const a = porId.get(de), b = porId.get(para); if (a && b && a !== b) { ligs.push({ a, b }); a.sai.push(b); b.entra.push(a); a.g++; b.g++; } }
+  for (const n of nos) { n.r = 4 + Math.sqrt(n.g) * 1.7 + (n.type === "hub" ? 3 : 0); n.so = !n.ghost && !n.g && !n.ocultas; }
+  const conta = {}; nos.forEach((n) => { conta[tipo(n)] = (conta[tipo(n)] || 0) + 1; });
+  $("tipos").replaceChildren(...Object.keys(NOMES).filter((t) => conta[t]).map((t) => {
+    const b = document.createElement("button"), bola = document.createElement("span");
+    b.type = "button"; b.setAttribute("aria-pressed", !escondidos.has(t)); bola.className = "bola"; bola.style.background = CORES[t];
+    b.append(bola, NOMES[t] + " " + conta[t]);
+    b.onclick = () => { escondidos.has(t) ? escondidos.delete(t) : escondidos.add(t); b.setAttribute("aria-pressed", !escondidos.has(t)); energia = Math.max(energia, .3); filtrarBusca(); };
+    return b;
+  }));
+  const reais = nos.filter((n) => !n.ghost).length;
+  $("resumo").textContent = reais + " memórias e " + ligs.length + " ligações. " + (d.deFora ? d.deFora + " ficaram fora do app. " : "") + "Publicadas em " + new Date(quando).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) + ".";
+  energia = 1; for (let i = 0; i < 300; i++) passo(); energia = .03;
+  medir(); enquadrar(); trocarAba(aba); filtrarBusca();
+}
+
+// ---------- grafo ----------
+const cv = $("tela"), cx = cv.getContext("2d"), vista = { x: 0, y: 0, k: 1 };
+let L = 0, A = 0, arrasta = null;
+function passo() {
+  const v = nos.filter(visivel);
+  for (let i = 0; i < v.length; i++) for (let j = i + 1; j < v.length; j++) {
+    const a = v[i], b = v[j]; let dx = b.x - a.x, dy = b.y - a.y, d2 = dx * dx + dy * dy;
+    if (d2 > 160000) continue;
+    if (d2 < 1) { dx = Math.random() - .5; dy = Math.random() - .5; d2 = 1; }
+    const w = 260 * energia / d2; a.vx -= dx * w; a.vy -= dy * w; b.vx += dx * w; b.vy += dy * w;
+  }
+  for (const { a, b } of ligs) {
+    if (!visivel(a) || !visivel(b)) continue;
+    let dx = b.x - a.x, dy = b.y - a.y; const d = Math.hypot(dx, dy) || 1, f = (d - 42) / d * energia * .9 / Math.min(a.g, b.g), p = a.g / (a.g + b.g);
+    dx *= f; dy *= f; b.vx -= dx * p; b.vy -= dy * p; a.vx += dx * (1 - p); a.vy += dy * (1 - p);
+  }
+  for (const n of v) { n.vx = (n.vx - n.x * .012 * energia) * .62; n.vy = (n.vy - n.y * .012 * energia) * .62; if (n !== arrasta) { n.x += n.vx; n.y += n.vy; } }
+  energia *= .985;
+}
+function medir() { const r = cv.getBoundingClientRect(), dpr = devicePixelRatio || 1; L = r.width; A = r.height; cv.width = L * dpr; cv.height = A * dpr; }
+function enquadrar() {
+  const v = nos.filter(visivel); if (!v.length || !L) return;
+  const xs = v.map((n) => n.x), ys = v.map((n) => n.y), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  vista.k = Math.min(2.5, (L - 50) / (x1 - x0 || 1), (A - 50) / (y1 - y0 || 1)); vista.x = L / 2 - (x0 + x1) / 2 * vista.k; vista.y = A / 2 - (y0 + y1) / 2 * vista.k;
+}
+const apagado = (n) => problemas ? !(n.so || n.ghost) : achados ? !achados.has(n) : sel ? !(n === sel || sel.sai.includes(n) || sel.entra.includes(n)) : false;
+function desenhar() {
+  const css = getComputedStyle(document.documentElement), dpr = devicePixelRatio || 1, k = vista.k;
+  const aresta = css.getPropertyValue("--aresta"), texto = css.getPropertyValue("--texto"), fundo = css.getPropertyValue("--fundo"), ruim = css.getPropertyValue("--ruim");
+  cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, L, A); cx.translate(vista.x, vista.y); cx.scale(k, k);
+  for (const { a, b } of ligs) {
+    if (!visivel(a) || !visivel(b)) continue;
+    const forte = sel && (a === sel || b === sel);
+    cx.strokeStyle = "rgba(" + aresta + "," + (forte ? .9 : apagado(a) || apagado(b) ? .06 : .3) + ")"; cx.lineWidth = (forte ? 1.6 : .8) / k;
+    cx.beginPath(); cx.moveTo(a.x, a.y); cx.lineTo(b.x, b.y); cx.stroke();
+  }
+  cx.font = 12 / k + "px system-ui, sans-serif"; cx.textBaseline = "middle";
+  for (const n of nos) {
+    if (!visivel(n)) continue;
+    const ap = apagado(n); cx.globalAlpha = ap ? .15 : 1; cx.beginPath(); cx.arc(n.x, n.y, n.r, 0, 6.2832);
+    if (n.ghost) { cx.strokeStyle = CORES.ghost; cx.lineWidth = 1.6 / k; cx.stroke(); } else { cx.fillStyle = CORES[tipo(n)]; cx.fill(); }
+    if (n.so || n === sel) { cx.strokeStyle = n === sel ? texto : ruim; cx.lineWidth = 2 / k; cx.stroke(); }
+    cx.globalAlpha = 1;
+    if (!ap && (k > 2 || n.type === "hub" || n === sel || (sel && !achados && !problemas) || (achados && achados.size < 25) || (problemas && (n.so || n.ghost)))) {
+      const t = n.id.replace(/^(feedback|reference|project|hub)_/, ""), curto = t.length > 34 && n !== sel ? t.slice(0, 33) + "…" : t;
+      cx.lineWidth = 3 / k; cx.strokeStyle = fundo; cx.strokeText(curto, n.x + n.r + 3, n.y); cx.fillStyle = texto; cx.fillText(curto, n.x + n.r + 3, n.y);
+    }
+  }
+}
+(function quadro() { if (aba === "grafo" && nos.length && L) { if (energia > .006) passo(); desenhar(); } requestAnimationFrame(quadro); })();
+
+// um dedo move (ou arrasta a bolinha), dois dedos dão zoom, toque abre
+const dedos = new Map(); let mexeu = 0, inicio = null;
+const ponto = (e) => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+function achar(p) { let m = null, md = 1e9; for (const n of nos) { if (!visivel(n)) continue; const d = Math.hypot(n.x * vista.k + vista.x - p.x, n.y * vista.k + vista.y - p.y); if (d < Math.max(18, n.r * vista.k + 6) && d < md) { m = n; md = d; } } return m; }
+function zoom(p, f) { const k = Math.min(8, Math.max(.1, vista.k * f)); vista.x = p.x - (p.x - vista.x) * k / vista.k; vista.y = p.y - (p.y - vista.y) * k / vista.k; vista.k = k; }
+cv.addEventListener("pointerdown", (e) => { cv.setPointerCapture(e.pointerId); const p = ponto(e); dedos.set(e.pointerId, p); if (dedos.size === 1) { mexeu = 0; inicio = achar(p); arrasta = e.pointerType === "mouse" ? inicio : null; } else { arrasta = null; mexeu = 99; } });
+cv.addEventListener("pointermove", (e) => {
+  const antes = dedos.get(e.pointerId); if (!antes) return;
+  const p = ponto(e), dx = p.x - antes.x, dy = p.y - antes.y; mexeu += Math.abs(dx) + Math.abs(dy);
+  if (dedos.size === 2) {
+    const outro = [...dedos].find(([id]) => id !== e.pointerId)[1];
+    zoom({ x: (p.x + outro.x) / 2, y: (p.y + outro.y) / 2 }, Math.hypot(p.x - outro.x, p.y - outro.y) / (Math.hypot(antes.x - outro.x, antes.y - outro.y) || 1));
+    vista.x += dx / 2; vista.y += dy / 2;
+  } else if (arrasta) { arrasta.x += dx / vista.k; arrasta.y += dy / vista.k; energia = Math.max(energia, .12); }
+  else { vista.x += dx; vista.y += dy; }
+  dedos.set(e.pointerId, p);
+});
+const soltar = (e) => { if (!dedos.delete(e.pointerId)) return; if (!dedos.size) { if (e.type === "pointerup" && mexeu < 8) abrirNo(inicio); arrasta = null; } };
+cv.addEventListener("pointerup", soltar); cv.addEventListener("pointercancel", soltar);
+cv.addEventListener("wheel", (e) => { e.preventDefault(); zoom(ponto(e), Math.exp(-e.deltaY * .0015)); }, { passive: false });
+new ResizeObserver(() => { if (cv.offsetWidth) { const antes = L; medir(); if (!antes) enquadrar(); } }).observe($("meio"));
+
+// ---------- folha, lista, busca ----------
+const el = (t, txt, cl) => { const e = document.createElement(t); if (txt != null) e.textContent = txt; if (cl) e.className = cl; return e; };
+function abrirNo(n) {
+  sel = n; const f = $("folha"); f.hidden = !n; if (!n) return;
+  const cab = el("header"), x = el("button", "Fechar"); x.type = "button"; x.onclick = () => abrirNo(null); cab.append(el("h2", n.id), x);
+  const liga = (lista) => lista.length ? lista.slice().sort((a, b) => a.id.localeCompare(b.id)).map((m) => { const b = el("button", m.id, "liga"); b.type = "button"; b.onclick = () => abrirNo(m); return b; }) : [el("span", "nenhuma", "fraco")];
+  f.replaceChildren(cab, el("div", NOMES[tipo(n)] + (n.scope ? " · " + n.scope : ""), "fraco"), el("p", n.ghost ? "Outra memória cita este nome, mas o arquivo não existe." : n.desc));
+  if (n.corpo) f.append(el("pre", n.corpo));
+  f.append(el("h3", "Liga para (" + n.sai.length + ")"), ...liga(n.sai), el("h3", "Citada por (" + n.entra.length + ")"), ...liga(n.entra));
+  if (n.ocultas) f.append(el("p", "Mais " + n.ocultas + " com memórias que ficaram fora do app.", "fraco"));
+  f.scrollTop = 0;
+}
+function montarLista() {
+  const v = nos.filter((n) => !n.ghost && visivel(n) && (!achados || achados.has(n))).sort((a, b) => a.id.localeCompare(b.id));
+  $("lista").replaceChildren(...(v.length ? v.map((n) => { const b = el("button", null, "item"), t = el("b"), bola = el("span", "", "bola"); b.type = "button"; bola.style.background = CORES[tipo(n)]; t.append(bola, n.id); b.append(t, el("span", n.desc)); b.onclick = () => abrirNo(n); return b; }) : [el("p", "Nada encontrado.", "fraco")]));
+}
+const simples = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+function filtrarBusca() { const q = simples($("busca").value.trim()); achados = q ? new Set(nos.filter((n) => simples(n.id + " " + n.desc + " " + (n.corpo || "")).includes(q))) : null; if (aba === "lista") montarLista(); }
+$("busca").addEventListener("input", filtrarBusca);
+$("problemas").onclick = () => { problemas = !problemas; $("problemas").setAttribute("aria-pressed", problemas); };
+function trocarAba(nova) {
+  aba = nova; for (const b of document.querySelectorAll("[data-aba]")) b.setAttribute("aria-pressed", b.dataset.aba === nova);
+  cv.hidden = nova !== "grafo"; $("lista").hidden = nova !== "lista"; $("ajustes").hidden = nova !== "ajustes"; if (nova === "ajustes") abrirNo(null); if (nova === "lista") montarLista();
+}
+for (const b of document.querySelectorAll("[data-aba]")) b.onclick = () => trocarAba(b.dataset.aba);
+
+if (!naCentral) { if (parent === window) location.replace("../../#memorias"); else porta("Abra pela Central de ferramentas."); }
+else {
+  // fora do aviso da biblioteca: pedir dados dentro dele pode travar a sessão
+  let respondeu = false;
+  sb.auth.onAuthStateChange((_evento, sessao) => { respondeu = true; setTimeout(() => sessaoMudou(sessao), 0); });
+  setTimeout(() => { if (!respondeu) porta("Sem resposta do servidor. Confira a internet ou entre de novo.", true); }, 8000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && dono) carregar(); });
+}
+</script>
+</body>
+</html>

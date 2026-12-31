@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- só permite conexões com o Supabase -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src https://pnojsmnslhzmiizghfdh.supabase.co; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Conta · Central de ferramentas</title>
+<link rel="stylesheet" href="../tema.css">
+<style>
+  main { max-width: 420px; padding: 20px; }
+  h1 { margin-bottom: 14px; }
+  [hidden] { display: none !important; }
+  form { display: grid; gap: 10px; }
+  input { min-height: 44px; width: 100%; background: var(--bg); border: 1px solid var(--line); border-radius: var(--r); padding: 8px 10px; font-size: 16px; }
+  button { min-height: 44px; justify-content: center; }
+  .dupla { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  #msg { min-height: 1.5em; margin: 12px 0 0; font-size: 14px; overflow-wrap: anywhere; }
+  #msg.erro { color: var(--bad); }
+  #msg.ok { color: var(--ok); }
+  .aviso { font-size: 13px; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Conta</h1>
+  <p id="carregando" class="aviso">Carregando…</p>
+  <form id="entrar" hidden>
+    <p class="aviso" style="margin:0">A mesma conta do app de tarefas.</p>
+    <input id="email" type="email" placeholder="E-mail" aria-label="E-mail" autocomplete="email" required>
+    <input id="senha" type="password" placeholder="Senha" aria-label="Senha" autocomplete="current-password" minlength="6" required>
+    <button type="submit" class="primary">Entrar</button>
+    <button type="button" id="github">Entrar com GitHub</button>
+  </form>
+  <section id="dentro" hidden>
+    <p>Você entrou como <b id="quem"></b>.</p>
+    <button type="button" id="sair" class="danger">Sair</button>
+    <p class="aviso">Neste navegador, a sessão é a mesma do Tarefas e das Gravações: sair daqui sai de lá também.</p>
+  </section>
+  <p id="msg" role="status"></p>
+  <p id="voltar" hidden><a href="../">Voltar para a Central</a></p>
+</main>
+<script>
+  const $ = id => document.getElementById(id);
+  const msg = (t, tipo = '') => { $('msg').textContent = t; $('msg').className = tipo; $('carregando').hidden = true; };
+  addEventListener('error', e => msg('Erro: ' + (e.message || 'não consegui carregar a página'), 'erro'));
+  addEventListener('unhandledrejection', e => msg('Erro: ' + (e.reason && e.reason.message || e.reason), 'erro'));
+</script>
+<script src="supabase-js-2.45.4.js"></script>
+<script src="supabase.js"></script>
+<script>
+  // Quadro da Central (mesmo endereço) ou página inteira, que é como o GitHub devolve.
+  const noQuadro = (() => { try { return parent !== window && parent.location.origin === location.origin; } catch (e) { return false; } })();
+  const emQuadroAlheio = parent !== window && !noQuadro;
+  const params = new URLSearchParams(location.search);
+  const voltaDoLogin = params.has('code');
+  if (params.get('error_description')) msg('Não foi possível entrar com o GitHub: ' + params.get('error_description'), 'erro');
+  $('voltar').hidden = noQuadro;
+
+  function mostrar(sessao) {
+    $('carregando').hidden = true;
+    $('entrar').hidden = !!sessao; $('dentro').hidden = !sessao;
+    if (sessao) $('quem').textContent = sessao.user.email || 'sua conta';
+    if (noQuadro) parent.postMessage({ tipo: 'cf:conta', dentro: !!sessao }, location.origin);
+    else if (sessao && voltaDoLogin) location.replace('../'); // a Central reabre a última ferramenta
+  }
+
+  $('entrar').addEventListener('submit', async e => {
+    e.preventDefault(); msg('Entrando…');
+    const { error } = await sb.auth.signInWithPassword({ email: $('email').value, password: $('senha').value });
+    $('senha').value = '';
+    msg(error ? 'Não foi possível entrar: ' + error.message : '', error ? 'erro' : '');
+  });
+  $('github').onclick = async () => {
+    const { data, error } = await sb.auth.signInWithOAuth({
+      provider: 'github',
+      options: { redirectTo: new URL('./', location.origin + location.pathname).href, skipBrowserRedirect: true },
+    });
+    if (error) return msg('Não foi possível entrar com o GitHub: ' + error.message, 'erro');
+    (noQuadro ? parent : window).location.href = data.url; // o GitHub não abre dentro de quadro
+  };
+  $('sair').onclick = async () => {
+    // só este navegador; o padrão da biblioteca derrubaria os outros aparelhos
+    const { error } = await sb.auth.signOut({ scope: 'local' });
+    if (error) msg('Não foi possível sair: ' + error.message, 'erro');
+  };
+
+  if (emQuadroAlheio) msg('Abra pela Central de ferramentas.', 'erro');
+  else {
+    sb.auth.onAuthStateChange((_evento, sessao) => mostrar(sessao));
+    // sem resposta: mostra o login em vez de ficar em "Carregando"
+    setTimeout(() => { if (!$('carregando').hidden) mostrar(null); }, 6000);
+  }
+</script>
+</body>
+</html>

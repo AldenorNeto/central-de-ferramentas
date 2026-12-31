@@ -19,8 +19,13 @@
 
   nav { min-width: 0; display: flex; flex-direction: column; background: var(--surface); border-right: 1px solid var(--line); min-height: 0; }
   .marca { display: flex; align-items: center; justify-content: space-between; padding: 14px 10px 10px 18px; font-weight: 600; letter-spacing: .01em; }
-  #btnConfig { background: transparent; border: 0; padding: 6px; color: var(--muted); }
-  #btnConfig:hover { color: var(--text); background: var(--raised); }
+  .marca span { flex: 1; }
+  #btnConfig, #btnConta { background: transparent; border: 0; padding: 6px; color: var(--muted); }
+  #btnConta.dentro { color: var(--accent); }
+  #dlgConta { padding: 0; }
+  #dlgConta iframe { height: min(400px, calc(100vh - 120px)); }
+  #dlgConta .fechar-conta { display: flex; justify-content: flex-end; padding: 0 20px 16px; background: var(--bg); }
+  #btnConfig:hover, #btnConta:hover { color: var(--text); background: var(--raised); }
   dialog { background: var(--surface); color: var(--text); border: 1px solid var(--line-2); border-radius: var(--r); padding: 20px; width: min(420px, calc(100vw - 32px)); }
   dialog::backdrop { background: rgba(0, 0, 0, .6); }
   dialog h2 { margin-bottom: 14px; }
@@ -72,7 +77,7 @@
 <body>
 <div class="casca">
   <nav aria-label="Ferramentas">
-    <div class="marca"><span>Central</span><button id="btnConfig" type="button" title="Configurações" aria-label="Configurações"></button></div>
+    <div class="marca"><span>Central</span><button id="btnConta" type="button" title="Conta" aria-label="Conta"></button><button id="btnConfig" type="button" title="Configurações" aria-label="Configurações"></button></div>
     <ul class="lista" id="lista"></ul>
     <div class="rodape"><a href="https://github.com/AldenorNeto/central-de-ferramentas" target="_blank" rel="noopener">Código</a></div>
   </nav>
@@ -99,6 +104,11 @@
       <button type="button" id="apagarChave" class="danger">Remover chave</button>
     </div>
   </form>
+</dialog>
+
+<dialog id="dlgConta" aria-label="Conta">
+  <div id="quadroConta"></div>
+  <div class="fechar-conta"><button type="button" id="fecharConta">Fechar</button></div>
 </dialog>
 
 <script src="ferramentas.js"></script>
@@ -137,6 +147,30 @@
     if (v && !CHAVE_OPENAI.gravar(v)) alert('Não consegui salvar: o navegador bloqueou o armazenamento.');
     campo.value = '';
   });
+
+  // ---------- conta ----------
+  // O login mora em conta/, num quadro próprio: o menu não carrega a biblioteca do Supabase nem vê a sessão.
+  const dlgConta = document.getElementById('dlgConta'), quadroConta = document.getElementById('quadroConta'), btnConta = document.getElementById('btnConta');
+  btnConta.innerHTML = icone('conta');
+  const marcarConta = dentro => { btnConta.classList.toggle('dentro', dentro); btnConta.title = dentro ? 'Conta: conectada' : 'Conta'; btnConta.setAttribute('aria-label', btnConta.title); };
+  const temSessao = () => { try { return Object.keys(localStorage).some(k => /^sb-.+-auth-token$/.test(k)); } catch (e) { return false; } };
+  let entrando = false; // aberta para entrar: fecha sozinha quando der certo
+  function abrirConta() {
+    if (dlgConta.open) return;
+    entrando = !temSessao();
+    const q = document.createElement('iframe'); q.src = 'conta/'; q.title = 'Conta';
+    quadroConta.replaceChildren(q); dlgConta.showModal();
+  }
+  btnConta.onclick = abrirConta;
+  document.getElementById('fecharConta').onclick = () => dlgConta.close();
+  dlgConta.addEventListener('close', () => { if (dlgConta.open) return; quadroConta.replaceChildren(); marcarConta(temSessao()); });
+  window.addEventListener('storage', () => marcarConta(temSessao()));
+  window.addEventListener('message', e => {
+    if (e.origin !== location.origin || !e.data) return;
+    if (e.data.tipo === 'cf:entrar') abrirConta();
+    if (e.data.tipo === 'cf:conta') { marcarConta(e.data.dentro); if (e.data.dentro && entrando) dlgConta.close(); entrando = !e.data.dentro; }
+  });
+  marcarConta(temSessao());
 
   let atual = null;
   function abrir() {

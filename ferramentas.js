@@ -14,6 +14,8 @@ const FERRAMENTAS = [
   { id: 'ajuste-de-prompt', nome: 'Ajuste de prompt' },
   { id: 'resumo-em-anotacao', nome: 'Vídeo para caderno' },
   { id: 'empilhar-fotos', nome: 'Empilhar fotos' },
+  // pede login (conta/); os dados vêm do Supabase
+  { id: 'memorias', nome: 'Memórias' },
   // soDesktop: não aparece no menu do celular (lá o app de tarefas é instalado à parte)
   { id: 'lista-de-tarefas', img: 'icons/apps/lista-de-tarefas.png', nome: 'Tarefas', url: 'https://aldenorneto.github.io/lista-de-tarefas/', soDesktop: true },
   { id: 'de-camarote', img: 'icons/apps/de-camarote.png', nome: 'De Camarote', url: 'https://aldenorneto.github.io/falas-cruzadas/' },
