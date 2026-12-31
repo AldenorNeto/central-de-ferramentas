@@ -18,7 +18,7 @@ const FERRAMENTAS = [
   { id: 'lista-de-tarefas', img: 'icons/apps/lista-de-tarefas.png', nome: 'Tarefas', url: 'https://aldenorneto.github.io/lista-de-tarefas/', soDesktop: true },
   { id: 'de-camarote', img: 'icons/apps/de-camarote.png', nome: 'De Camarote', url: 'https://aldenorneto.github.io/falas-cruzadas/' },
   { id: 'gravacoes', img: 'icons/apps/gravacoes.png', nome: 'Gravações', url: 'https://aldenorneto.github.io/audio-wrapper-web/' },
-  { id: 'leitor-obras', img: 'icons/apps/leitor-obras.svg', nome: 'Leitor de obras', url: 'https://aldenorneto-dss.github.io/surviving-the-game-as-a-barbarian-reader/index.html' },
+  { id: 'leitor-obras', img: 'icons/apps/leitor-obras.png', nome: 'Leitor de obras', url: 'https://aldenorneto-dss.github.io/surviving-the-game-as-a-barbarian-reader/index.html' },
   { id: 'mapa-de-estudos', img: 'icons/apps/mapa-de-estudos.png', nome: 'Mapa de estudos', url: 'https://aldenorneto.github.io/mapa-de-estudos/', redireciona: true },
   // externa: abre em outra aba do navegador (fica atrás de login, que não roda dentro de quadro)
   { id: 'painel', img: 'icons/apps/painel.png', nome: 'Painel', url: 'https://painel-m3.a4f278069.workers.dev/', externa: true },
