@@ -19,7 +19,7 @@ Publicado em: https://aldenorneto.github.io/central-de-ferramentas/
 
 1. Crie `tools/<id>/index.html`, carregando `../../tema.css`.
 2. Acrescente uma linha ao array `FERRAMENTAS` em `ferramentas.js` (o menu lateral lê dele).
-3. Crie o ícone em `icones.js` (chave igual ao `id`).
+3. Crie o ícone em `icones.js` (chave igual ao `id`). App que mora em outro endereço usa o próprio ícone colorido: salve em `icons/apps/` e aponte no campo `img`.
 4. Faça commit e push; o GitHub Pages publica sozinho.
 
 ## Ferramentas que usam chave de API

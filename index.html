@@ -38,6 +38,7 @@
   .lista a:hover { color: var(--text); background: var(--raised); }
   .lista a[aria-current="page"] { color: var(--text); background: var(--raised); border-left-color: var(--accent); }
   .lista a[aria-current="page"] svg { color: var(--accent); }
+  .lista .icone-app { width: 26px; height: 26px; flex: none; border-radius: 7px; margin: -4px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .22); }
   .rodape { padding: 12px 18px; border-top: 1px solid var(--line); font-size: 12px; }
   .rodape a { color: var(--muted); text-decoration: none; }
   .rodape a:hover { color: var(--text); }
@@ -117,7 +118,8 @@
     if (f.soDesktop) li.className = 'so-desktop';
     a.href = f.externa || f.redireciona ? f.url : '#' + f.id; a.dataset.id = f.id;
     if (f.externa) { a.target = '_blank'; a.rel = 'noopener'; }
-    a.innerHTML = icone(f.id) + '<span></span>';
+    a.innerHTML = (f.img ? '<img class="icone-app" alt="">' : icone(f.id)) + '<span></span>';
+    if (f.img) a.querySelector('img').src = f.img;
     a.querySelector('span').textContent = f.nome;
     li.append(a); lista.append(li);
   });
